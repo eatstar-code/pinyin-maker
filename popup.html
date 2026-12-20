@@ -3,56 +3,122 @@
 <head>
   <meta charset="UTF-8">
   <style>
+    :root {
+      --bg: #ffffff;
+      --text: #222222;
+      --subtext: #666666;
+      --primary: #fd6f22;
+      --primary-hover: #e55e15;
+      --primary-active: #cf5310;
+      --active-bg: #475569;
+      --active-hover: #334155;
+      --disabled-bg: #9ca3af;
+      --unavailable-bg: #d93025;
+      --warning-text: #b45309;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1f2024;
+        --text: #f3f4f6;
+        --subtext: #9ca3af;
+        --active-bg: #64748b;
+        --active-hover: #475569;
+        --disabled-bg: #4b5563;
+        --warning-text: #fbbf24;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      width: 180px;
-      padding: 10px;
+      width: 200px;
+      padding: 12px;
       margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
+
     h1 {
-      font-size: 16px;
-      font-weight: bold;
+      font-size: 15px;
+      font-weight: 700;
       text-align: center;
-      margin: 5px 0 15px 0;
-      color: #333;
+      margin: 2px 0 12px 0;
+      color: var(--text);
     }
+
     button {
       width: 100%;
-      padding: 12px;
-      font-size: 14px;
-      font-weight: bold;
-      color: white;
-      background-color: #fd6f22; /* 기본 파란색 */
+      padding: 11px 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #ffffff;
+      background-color: var(--primary);
       border: none;
       border-radius: 8px;
       cursor: pointer;
-      transition: background-color 0.2s;
-    }
-    button:hover {
-      background-color: #fd6f22;
-    }
-    
-    /* 1. 권한 없는 페이지(회색)를 위한 스타일 */
-    button:disabled {
-      background-color: #D93025;
-      cursor: not-allowed;
-    }
-    
-    /* 2. '사용 불가'(빨간색)를 위한 새 스타일 */
-    /* .unavailable 클래스가 :disabled 상태를 덮어씁니다. */
-    button.unavailable:disabled {
-      background-color: #D93025; /* 이미지와 유사한 빨간색 */
-      opacity: 1;
-    }
-    button.unavailable:hover:disabled {
-      background-color: #C5221F; /* 빨간색 호버 */
+      transition: background-color 0.15s ease, transform 0.08s ease;
     }
 
+    button:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    button:active:not(:disabled) {
+      background-color: var(--primary-active);
+      transform: scale(0.98);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    button.active {
+      background-color: var(--active-bg);
+    }
+
+    button.active:hover:not(:disabled) {
+      background-color: var(--active-hover);
+    }
+
+    /* 권한 없는 페이지 또는 로딩 상태(회색) */
+    button:disabled {
+      background-color: var(--disabled-bg);
+      cursor: not-allowed;
+      opacity: 0.9;
+    }
+
+    /* 한자가 없는 페이지(빨간색) */
+    button.unavailable:disabled {
+      background-color: var(--unavailable-bg);
+      opacity: 1;
+    }
+
+    .status {
+      margin: 8px 0 0 0;
+      font-size: 11px;
+      line-height: 1.4;
+      text-align: center;
+      color: var(--subtext);
+    }
+
+    .status:empty {
+      display: none;
+    }
+
+    .status.warning {
+      color: var(--warning-text);
+    }
   </style>
 </head>
 <body>
   <h1 id="popupTitle"></h1>
-  <button id="toggleBtn"></button>
+  <button id="toggleBtn" disabled></button>
+  <p id="statusText" class="status" aria-live="polite"></p>
   <script src="popup.js"></script>
 </body>
 </html>

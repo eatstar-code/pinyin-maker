@@ -7,16 +7,38 @@
     "message": "Adds pinyin (pronunciation) above Chinese characters on any webpage.",
     "description": "The description of the extension."
   },
+  "cmdOpenPopup": {
+    "message": "Open Pinyin Maker",
+    "description": "Keyboard shortcut description to open the extension popup."
+  },
   "popupTitle": {
     "message": "Pinyin Maker"
+  },
+  "popupBtnLoading": {
+    "message": "Checking..."
   },
   "popupBtnOn": {
     "message": "Show Pinyin"
   },
   "popupBtnOff": {
-    "message": "Hide Pinyin (Refresh)"
+    "message": "Hide Pinyin"
   },
   "popupBtnUnavailable": {
     "message": "Not available"
+  },
+  "popupBtnNoHanzi": {
+    "message": "No Chinese text"
+  },
+  "popupStatusRestricted": {
+    "message": "Cannot run on this page."
+  },
+  "popupStatusNoHanzi": {
+    "message": "No Chinese characters found."
+  },
+  "popupStatusActive": {
+    "message": "Pinyin is currently shown."
+  },
+  "popupStatusJapanese": {
+    "message": "Note: Page appears to be Japanese."
   }
 }

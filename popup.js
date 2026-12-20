@@ -1,93 +1,257 @@
-document.addEventListener('DOMContentLoaded', () => {
+function inspectFrame() {
+  const isActive = Boolean(
+    window.__pinyinMaker && window.__pinyinMaker.isActive()
+  );
+  const hasPinyinPro = typeof window.pinyinPro !== 'undefined';
+  const hasController = Boolean(window.__pinyinMaker);
+
+  if (!document.body || document.body.isContentEditable) {
+    return {
+      isActive,
+      hasPinyinPro,
+      hasController,
+      hanziCount: 0,
+      kanaCount: 0
+    };
+  }
+
+  if (isActive) {
+    return {
+      isActive: true,
+      hasPinyinPro,
+      hasController,
+      hanziCount: 1,
+      kanaCount: 0
+    };
+  }
+
+  const SKIP_TAGS = new Set([
+    'SCRIPT', 'STYLE', 'NOSCRIPT', 'RUBY', 'RT', 'RP',
+    'CODE', 'PRE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION',
+    'OPTGROUP', 'IFRAME', 'FRAME', 'FRAMESET', 'OBJECT', 'EMBED',
+    'SVG', 'MATH', 'CANVAS', 'TEMPLATE', 'KBD', 'SAMP', 'VAR',
+    'HEAD', 'TITLE', 'AUDIO', 'VIDEO', 'MAP', 'AREA'
+  ]);
+
+  const HANZI_TEST = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u3007\u{20000}-\u{2CEAF}]/u;
+  const HANZI_CHAR = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u3007\u{20000}-\u{2CEAF}]/gu;
+  const KANA_CHAR = /[\u3040-\u309F\u30A0-\u30FF]/gu;
+
+  const walker = document.createTreeWalker(
+    document.body,
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    {
+      acceptNode(node) {
+        if (node.nodeType === Node.ELEMENT_NODE) {
+          const tag = node.tagName ? node.tagName.toUpperCase() : '';
+          if (
+            SKIP_TAGS.has(tag) ||
+            node.isContentEditable ||
+            node.getAttribute('role') === 'log'
+          ) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          return NodeFilter.FILTER_SKIP;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    }
+  );
+
+  let hanziCount = 0;
+  let kanaCount = 0;
+  let scannedChars = 0;
+  const MAX_SCAN_CHARS = 30000;
+  const EARLY_EXIT_HANZI = 50;
+
+  let current;
+  while ((current = walker.nextNode())) {
+    const val = current.nodeValue;
+    if (!val) continue;
+
+    if (scannedChars >= MAX_SCAN_CHARS) {
+      if (hanziCount > 0) break;
+      if (HANZI_TEST.test(val)) {
+        hanziCount = 1;
+        break;
+      }
+      continue;
+    }
+
+    scannedChars += val.length;
+
+    const hMatches = val.match(HANZI_CHAR);
+    if (hMatches) hanziCount += hMatches.length;
+
+    const kMatches = val.match(KANA_CHAR);
+    if (kMatches) kanaCount += kMatches.length;
+
+    if (hanziCount >= EARLY_EXIT_HANZI && scannedChars >= 2000) {
+      break;
+    }
+  }
+
+  return {
+    isActive,
+    hasPinyinPro,
+    hasController,
+    hanziCount,
+    kanaCount
+  };
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
   const titleElement = document.getElementById('popupTitle');
   const toggleBtn = document.getElementById('toggleBtn');
+  const statusText = document.getElementById('statusText');
+
+  const msg = (key) => chrome.i18n.getMessage(key);
+
+  titleElement.textContent = msg('popupTitle');
+  toggleBtn.textContent = msg('popupBtnLoading');
+  toggleBtn.disabled = true;
+
+  let activeTab = null;
+  let frameStates = [];
   let isPinyinActive = false;
-  let activeTab;
+  let isProcessing = false;
 
-  // 1. 팝업 제목 설정 (수정 없음)
-  titleElement.textContent = chrome.i18n.getMessage("popupTitle");
+  function setStatus(text, isWarning = false) {
+    statusText.textContent = text;
+    statusText.classList.toggle('warning', isWarning);
+  }
 
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    activeTab = tabs[0];
-    
-    // ⭐️ [수정된 부분] ⭐️
-    // 한자가 '의미 있게' 많은지 검사하는 새 로직
-    chrome.scripting.executeScript(
-      {
-        target: { tabId: activeTab.id },
-        func: () => {
-          const hanziRegex = /[\u4E00-\u9FFF]/g; // 'g' 플래그로 전체 검색
-          const text = document.body.innerText || "";
-          
-          if (text.length < 100) return false; // 텍스트가 너무 적으면 무시
+  function showRestricted() {
+    toggleBtn.classList.remove('active', 'unavailable');
+    toggleBtn.textContent = msg('popupBtnUnavailable');
+    toggleBtn.disabled = true;
+    setStatus(msg('popupStatusRestricted'));
+  }
 
-          const hanziMatches = text.match(hanziRegex);
-          if (!hanziMatches) return false; // 한자가 없으면 false
+  try {
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    activeTab = tabs && tabs[0];
 
-          const hanziCount = hanziMatches.length;
-          const totalLength = text.length;
-          
-          // 1. 한자가 20자 이상 있거나
-          // 2. 전체 텍스트의 2% 이상이 한자인 경우에만 활성화
-          return (hanziCount > 20) || (hanziCount / totalLength > 0.02);
-        },
-      },
-      (hanziCheckResults) => {
-        
-        // 4. 스크립트 주입 실패 시 (수정 없음)
-        if (chrome.runtime.lastError || !hanziCheckResults || !hanziCheckResults[0]) {
-          toggleBtn.textContent = chrome.i18n.getMessage("popupBtnUnavailable");
-          toggleBtn.disabled = true; 
-          return;
-        }
-
-        const hasHanzi = hanziCheckResults[0].result;
-
-        // 5. 한자가 (의미 있게) 없는 경우
-        if (!hasHanzi) {
-          toggleBtn.textContent = chrome.i18n.getMessage("popupBtnUnavailable");
-          toggleBtn.classList.add("unavailable"); // 빨간색 스타일
-          toggleBtn.disabled = true;
-          return;
-        }
-        
-        // 6. (기존 로직) 한자가 있을 때, 병음 활성화 상태 확인
-        chrome.scripting.executeScript(
-          {
-            target: { tabId: activeTab.id },
-            func: () => window.hasPinyinMakerRun,
-          },
-          (pinyinCheckResults) => {
-            if (!pinyinCheckResults || !pinyinCheckResults[0]) return; 
-            isPinyinActive = pinyinCheckResults[0].result || false;
-            
-            if (isPinyinActive) {
-              toggleBtn.textContent = chrome.i18n.getMessage("popupBtnOff");
-            } else {
-              toggleBtn.textContent = chrome.i18n.getMessage("popupBtnOn");
-            }
-            toggleBtn.disabled = false;
-          }
-        );
-      }
-    );
-  });
-
-  // 8. 버튼 클릭 이벤트 (수정 없음)
-  toggleBtn.addEventListener('click', () => {
-    if (isPinyinActive) {
-      chrome.tabs.reload(activeTab.id);
-    } else {
-      chrome.scripting.executeScript({
-        target: { tabId: activeTab.id },
-        files: ['pinyin-pro.js']
-      }, () => {
-        chrome.scripting.executeScript({
-          target: { tabId: activeTab.id },
-          files: ['content.js']
-        });
-      });
+    if (!activeTab || typeof activeTab.id !== 'number') {
+      showRestricted();
+      return;
     }
-    window.close();
+
+    const results = await chrome.scripting.executeScript({
+      target: { tabId: activeTab.id, allFrames: true },
+      func: inspectFrame
+    });
+
+    frameStates = (results || [])
+      .filter((r) => r && r.result)
+      .map((r) => ({ frameId: r.frameId, ...r.result }));
+
+    if (frameStates.length === 0) {
+      showRestricted();
+      return;
+    }
+
+    isPinyinActive = frameStates.some((f) => f.isActive);
+    const totalHanzi = frameStates.reduce((sum, f) => sum + f.hanziCount, 0);
+    const totalKana = frameStates.reduce((sum, f) => sum + f.kanaCount, 0);
+    const isLikelyJapanese = totalKana >= 10 && totalKana > totalHanzi;
+
+    if (isPinyinActive) {
+      toggleBtn.classList.remove('unavailable');
+      toggleBtn.classList.add('active');
+      toggleBtn.textContent = msg('popupBtnOff');
+      toggleBtn.disabled = false;
+      setStatus(msg('popupStatusActive'));
+    } else if (totalHanzi === 0) {
+      toggleBtn.classList.remove('active');
+      toggleBtn.classList.add('unavailable');
+      toggleBtn.textContent = msg('popupBtnNoHanzi');
+      toggleBtn.disabled = true;
+      setStatus(msg('popupStatusNoHanzi'));
+    } else {
+      toggleBtn.classList.remove('active', 'unavailable');
+      toggleBtn.textContent = msg('popupBtnOn');
+      toggleBtn.disabled = false;
+      setStatus(isLikelyJapanese ? msg('popupStatusJapanese') : '', isLikelyJapanese);
+    }
+  } catch (err) {
+    showRestricted();
+    return;
+  }
+
+  toggleBtn.addEventListener('click', async () => {
+    if (!activeTab || isProcessing) return;
+    isProcessing = true;
+    toggleBtn.disabled = true;
+
+    try {
+      if (isPinyinActive) {
+        const activeFrameIds = frameStates
+          .filter((f) => f.isActive || f.hasController)
+          .map((f) => f.frameId);
+
+        if (activeFrameIds.length > 0) {
+          await chrome.scripting.executeScript({
+            target: { tabId: activeTab.id, frameIds: activeFrameIds },
+            func: () => {
+              if (window.__pinyinMaker) {
+                window.__pinyinMaker.disable();
+              }
+            }
+          });
+        }
+      } else {
+        const targetFrames = frameStates.filter((f) => f.hanziCount > 0);
+        const needBoth = targetFrames
+          .filter((f) => !f.hasPinyinPro)
+          .map((f) => f.frameId);
+        const needContent = targetFrames
+          .filter((f) => f.hasPinyinPro && !f.hasController)
+          .map((f) => f.frameId);
+        const needEnable = targetFrames
+          .filter((f) => f.hasPinyinPro && f.hasController)
+          .map((f) => f.frameId);
+
+        const tasks = [];
+
+        if (needBoth.length > 0) {
+          tasks.push(
+            chrome.scripting.executeScript({
+              target: { tabId: activeTab.id, frameIds: needBoth },
+              files: ['pinyin-pro.js', 'content.js']
+            })
+          );
+        }
+
+        if (needContent.length > 0) {
+          tasks.push(
+            chrome.scripting.executeScript({
+              target: { tabId: activeTab.id, frameIds: needContent },
+              files: ['content.js']
+            })
+          );
+        }
+
+        if (needEnable.length > 0) {
+          tasks.push(
+            chrome.scripting.executeScript({
+              target: { tabId: activeTab.id, frameIds: needEnable },
+              func: () => {
+                if (window.__pinyinMaker) {
+                  window.__pinyinMaker.enable();
+                }
+              }
+            })
+          );
+        }
+
+        await Promise.all(tasks);
+      }
+
+      window.close();
+    } catch (err) {
+      isProcessing = false;
+      showRestricted();
+    }
   });
 });
