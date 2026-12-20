@@ -102,12 +102,17 @@ function inspectFrame() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   const titleElement = document.getElementById('popupTitle');
+  const versionElement = document.getElementById('popupVersion');
   const toggleBtn = document.getElementById('toggleBtn');
   const statusText = document.getElementById('statusText');
 
   const msg = (key) => chrome.i18n.getMessage(key);
 
   titleElement.textContent = msg('popupTitle');
+  const version = chrome.runtime.getManifest().version;
+  if (versionElement && version) {
+    versionElement.textContent = `v${version}`;
+  }
   toggleBtn.textContent = msg('popupBtnLoading');
   toggleBtn.disabled = true;
 
