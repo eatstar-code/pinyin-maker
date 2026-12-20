@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+out/
+*.zip
+*.xpi
+*.crx
+META-INF/
+*.map
+.env
+.env.*
+.DS_Store
+Thumbs.db

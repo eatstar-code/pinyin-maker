@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body {
+      width: 180px;
+      padding: 10px;
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    h1 {
+      font-size: 16px;
+      font-weight: bold;
+      text-align: center;
+      margin: 5px 0 15px 0;
+      color: #333;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: bold;
+      color: white;
+      background-color: #fd6f22; /* 기본 파란색 */
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    button:hover {
+      background-color: #fd6f22;
+    }
+    
+    /* 1. 권한 없는 페이지(회색)를 위한 스타일 */
+    button:disabled {
+      background-color: #D93025;
+      cursor: not-allowed;
+    }
+    
+    /* 2. '사용 불가'(빨간색)를 위한 새 스타일 */
+    /* .unavailable 클래스가 :disabled 상태를 덮어씁니다. */
+    button.unavailable:disabled {
+      background-color: #D93025; /* 이미지와 유사한 빨간색 */
+      opacity: 1;
+    }
+    button.unavailable:hover:disabled {
+      background-color: #C5221F; /* 빨간색 호버 */
+    }
+
+  </style>
+</head>
+<body>
+  <h1 id="popupTitle"></h1>
+  <button id="toggleBtn"></button>
+  <script src="popup.js"></script>
+</body>
+</html>

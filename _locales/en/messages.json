@@ -1,0 +1,22 @@
+{
+  "extName": {
+    "message": "Pinyin Maker",
+    "description": "The name of the extension."
+  },
+  "extDesc": {
+    "message": "Adds pinyin (pronunciation) above Chinese characters on any webpage.",
+    "description": "The description of the extension."
+  },
+  "popupTitle": {
+    "message": "Pinyin Maker"
+  },
+  "popupBtnOn": {
+    "message": "Show Pinyin"
+  },
+  "popupBtnOff": {
+    "message": "Hide Pinyin (Refresh)"
+  },
+  "popupBtnUnavailable": {
+    "message": "Not available"
+  }
+}

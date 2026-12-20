@@ -1,0 +1,20 @@
+{
+  "extName": {
+    "message": "병음 메이커"
+  },
+  "extDesc": {
+    "message": "웹페이지의 중국어 한자 위에 병음을 표시합니다."
+  },
+  "popupTitle": {
+    "message": "병음 메이커"
+  },
+  "popupBtnOn": {
+    "message": "병음 켜기"
+  },
+  "popupBtnOff": {
+    "message": "병음 끄기 (새로고침)"
+  },
+  "popupBtnUnavailable": {
+    "message": "사용 불가"
+  }
+}
